@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ffms"
+dynamic = ["version"]
+description = "Bindings for FFmpegSource"
+readme = "README.rst"
+requires-python = ">=3.8"
+license = "LGPL-3.0-or-later"
+license-files = ["COPYING", "COPYING.LESSER"]
+authors = [{ name = "spirit", email = "hiddenspirit@gmail.com" }]
+keywords = ["ffms", "ffmpeg", "ffmpegsource", "video", "audio", "bindings"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Video",
+    "Topic :: Multimedia :: Sound/Audio",
+]
+dependencies = [
+    "numpy",
+    "pywin32; sys_platform == 'win32'",
+]
+
+[project.urls]
+Homepage = "https://github.com/hiddenspirit/ffms"
+Repository = "https://github.com/hiddenspirit/ffms"
+Download = "https://github.com/hiddenspirit/ffms/releases"
+
+[project.scripts]
+ffmsindex = "ffms.__main__:main"
+
+[tool.hatch.version]
+path = "ffms/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["ffms"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/ffms",
+    "/README.rst",
+    "/COPYING",
+    "/COPYING.LESSER",
+    "/ffmsinfo.py",
+    "/test.py",
+    "/test/CINT_Nik_H264_720_512kb.mp4",
+]

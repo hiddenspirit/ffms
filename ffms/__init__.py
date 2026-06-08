@@ -1,7 +1,7 @@
 """Bindings for FFmpegSource
 """
 #   © 2012 spirit <hiddenspirit@gmail.com>
-#   https://bitbucket.org/spirit/ffms
+#   https://github.com/hiddenspirit/ffms
 #
 #   This program is free software: you can redistribute it and/or modify it
 #   under the terms of the GNU Lesser General Public License as published
@@ -15,6 +15,8 @@
 #
 #   You should have received a copy of the GNU Lesser General Public License
 #   along with this program. If not, see <http://www.gnu.org/licenses/>.
+
+__version__ = "0.4"
 
 import contextlib
 import functools
@@ -95,7 +97,7 @@ if os.name == "nt":
     import atexit
     import pythoncom #@UnresolvedImport
 
-    # http://code.google.com/p/ffmpegsource/issues/detail?id=58
+    # https://github.com/FFMS/ffms2 (formerly code.google.com issue #58)
     USE_UTF8_PATHS = True
 
     if USE_UTF8_PATHS:
@@ -181,12 +183,18 @@ def get_pix_fmt(name):
 def get_present_sources():
     """Check what source modules the library was compiled with.
     """
+    if FFMS_GetPresentSources is None:
+        raise NotImplementedError(
+            "FFMS_GetPresentSources() was removed from FFMS2 2.21+")
     return FFMS_GetPresentSources()
 
 
 def get_enabled_sources():
     """Check what source modules are actually available for use.
     """
+    if FFMS_GetEnabledSources is None:
+        raise NotImplementedError(
+            "FFMS_GetEnabledSources() was removed from FFMS2 2.21+")
     return FFMS_GetEnabledSources()
 
 
@@ -230,9 +238,16 @@ class Indexer:
 
     def __init__(self, source_file, demuxer=FFMS_SOURCE_DEFAULT):
         """Create an indexer object for the given source file.
+
+        The *demuxer* argument is only honored on FFMS2 ≤ 2.20; newer
+        versions dropped demuxer selection (lavf is always used) and ignore it.
         """
-        self._indexer = FFMS_CreateIndexerWithDemuxer(
-            get_encoded_path(source_file), demuxer, byref(err_info))
+        if FFMS_CreateIndexerWithDemuxer and demuxer != FFMS_SOURCE_DEFAULT:
+            self._indexer = FFMS_CreateIndexerWithDemuxer(
+                get_encoded_path(source_file), demuxer, byref(err_info))
+        else:
+            self._indexer = FFMS_CreateIndexer(
+                get_encoded_path(source_file), byref(err_info))
         if not self._indexer:
             raise Error
         self.source_file = source_file
@@ -274,6 +289,9 @@ class Indexer:
         """Source module that was used to open the indexer
         """
         self._check_indexer()
+        if FFMS_GetSourceTypeI is None:
+            raise NotImplementedError(
+                "FFMS_GetSourceTypeI() was removed from FFMS2 2.21+")
         return FFMS_GetSourceTypeI(self._indexer)
 
     def do_indexing(self, index_mask=0, dump_mask=0,
@@ -282,23 +300,46 @@ class Indexer:
                     error_handling=FFMS_IEH_STOP_TRACK,
                     ic=None, ic_private=None):
         """Index the file.
+
+        On FFMS2 2.21+, audio dumping during indexing was removed, so
+        *dump_mask*, *anc* and *anc_private* are ignored.
         """
         self._check_indexer()
         if isinstance(index_mask, Iterable):
             index_mask = list_to_mask(index_mask)
         if isinstance(dump_mask, Iterable):
             dump_mask = list_to_mask(dump_mask)
-        if anc is FFMS_DefaultAudioFilename and isinstance(anc_private, str):
-            if not anc_private.lower().endswith(self._AUDIO_DUMP_EXT):
-                anc_private += self._AUDIO_DUMP_EXT
-            anc_private = anc_private.encode(FILENAME_ENCODING)
-        anc = TAudioNameCallback(anc) if anc else cast(anc, TAudioNameCallback)
-        ic = TIndexCallback(ic) if ic else cast(ic, TIndexCallback)
-        index = FFMS_DoIndexing(self._indexer, index_mask, dump_mask,
-                                anc, cast(anc_private, c_void_p),
-                                error_handling,
-                                ic, cast(ic_private, c_void_p),
-                                byref(err_info))
+
+        if FFMS_DoIndexing2 is not None:
+            # FFMS2 2.21+ API
+            if index_mask == -1:
+                FFMS_TrackTypeIndexSettings(
+                    self._indexer, FFMS_TYPE_AUDIO, 1, 0)
+            else:
+                for track in mask_to_list(index_mask):
+                    FFMS_TrackIndexSettings(self._indexer, track, 1, 0)
+            # Keep a reference to the callback alive for the duration of the
+            # (synchronous) indexing call.
+            ic_cb = TIndexCallback(ic) if ic else None
+            if ic_cb is not None:
+                FFMS_SetProgressCallback(
+                    self._indexer, ic_cb, cast(ic_private, c_void_p))
+            index = FFMS_DoIndexing2(
+                self._indexer, error_handling, byref(err_info))
+        else:
+            # Legacy FFMS2 ≤ 2.20 API
+            if anc is FFMS_DefaultAudioFilename and isinstance(anc_private, str):
+                if not anc_private.lower().endswith(self._AUDIO_DUMP_EXT):
+                    anc_private += self._AUDIO_DUMP_EXT
+                anc_private = anc_private.encode(FILENAME_ENCODING)
+            anc = (TAudioNameCallback(anc) if anc
+                   else cast(anc, TAudioNameCallback))
+            ic = TIndexCallback(ic) if ic else cast(ic, TIndexCallback)
+            index = FFMS_DoIndexing(self._indexer, index_mask, dump_mask,
+                                    anc, cast(anc_private, c_void_p),
+                                    error_handling,
+                                    ic, cast(ic_private, c_void_p),
+                                    byref(err_info))
         self._indexer = None
         if not index:
             raise Error
@@ -375,6 +416,9 @@ class Index:
     def source_type(self):
         """Source module that was used to open the index.
         """
+        if FFMS_GetSourceType is None:
+            raise NotImplementedError(
+                "FFMS_GetSourceType() was removed from FFMS2 2.21+")
         return FFMS_GetSourceType(self._index)
 
     @property

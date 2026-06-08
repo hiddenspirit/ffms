@@ -265,12 +265,18 @@ except AttributeError:
 FFMS_DestroyIndex = lib.FFMS_DestroyIndex
 FFMS_DestroyIndex.restype = None
 FFMS_DestroyIndex.argtypes = [POINTER(FFMS_Index)]
-FFMS_GetSourceType = lib.FFMS_GetSourceType
-FFMS_GetSourceType.restype = c_int
-FFMS_GetSourceType.argtypes = [POINTER(FFMS_Index)]
-FFMS_GetSourceTypeI = lib.FFMS_GetSourceTypeI
-FFMS_GetSourceTypeI.restype = c_int
-FFMS_GetSourceTypeI.argtypes = [POINTER(FFMS_Indexer)]
+try:
+    FFMS_GetSourceType = lib.FFMS_GetSourceType
+    FFMS_GetSourceType.restype = c_int
+    FFMS_GetSourceType.argtypes = [POINTER(FFMS_Index)]
+except AttributeError:
+    FFMS_GetSourceType = None
+try:
+    FFMS_GetSourceTypeI = lib.FFMS_GetSourceTypeI
+    FFMS_GetSourceTypeI.restype = c_int
+    FFMS_GetSourceTypeI.argtypes = [POINTER(FFMS_Indexer)]
+except AttributeError:
+    FFMS_GetSourceTypeI = None
 FFMS_GetFirstTrackOfType = lib.FFMS_GetFirstTrackOfType
 FFMS_GetFirstTrackOfType.restype = c_int
 FFMS_GetFirstTrackOfType.argtypes = [
@@ -322,31 +328,78 @@ FFMS_WriteTimecodes.restype = c_int
 FFMS_WriteTimecodes.argtypes = [
     POINTER(FFMS_Track), STRING, POINTER(FFMS_ErrorInfo)
 ]
-FFMS_MakeIndex = lib.FFMS_MakeIndex
-FFMS_MakeIndex.restype = POINTER(FFMS_Index)
-FFMS_MakeIndex.argtypes = [
-    STRING, c_int, c_int, TAudioNameCallback, c_void_p, c_int, TIndexCallback,
-    c_void_p, POINTER(FFMS_ErrorInfo)
-]
-FFMS_DefaultAudioFilename = lib.FFMS_DefaultAudioFilename
-FFMS_DefaultAudioFilename.restype = c_int
-FFMS_DefaultAudioFilename.argtypes = [
-    STRING, c_int, POINTER(FFMS_AudioProperties), STRING, c_int, c_void_p
-]
+try:
+    FFMS_MakeIndex = lib.FFMS_MakeIndex
+    FFMS_MakeIndex.restype = POINTER(FFMS_Index)
+    FFMS_MakeIndex.argtypes = [
+        STRING, c_int, c_int, TAudioNameCallback, c_void_p, c_int,
+        TIndexCallback, c_void_p, POINTER(FFMS_ErrorInfo)
+    ]
+except AttributeError:
+    FFMS_MakeIndex = None
+try:
+    FFMS_DefaultAudioFilename = lib.FFMS_DefaultAudioFilename
+    FFMS_DefaultAudioFilename.restype = c_int
+    FFMS_DefaultAudioFilename.argtypes = [
+        STRING, c_int, POINTER(FFMS_AudioProperties), STRING, c_int, c_void_p
+    ]
+except AttributeError:
+    FFMS_DefaultAudioFilename = None
 FFMS_CreateIndexer = lib.FFMS_CreateIndexer
 FFMS_CreateIndexer.restype = POINTER(FFMS_Indexer)
 FFMS_CreateIndexer.argtypes = [STRING, POINTER(FFMS_ErrorInfo)]
-FFMS_CreateIndexerWithDemuxer = lib.FFMS_CreateIndexerWithDemuxer
-FFMS_CreateIndexerWithDemuxer.restype = POINTER(FFMS_Indexer)
-FFMS_CreateIndexerWithDemuxer.argtypes = [
-    STRING, c_int, POINTER(FFMS_ErrorInfo)
-]
-FFMS_DoIndexing = lib.FFMS_DoIndexing
-FFMS_DoIndexing.restype = POINTER(FFMS_Index)
-FFMS_DoIndexing.argtypes = [
-    POINTER(FFMS_Indexer), c_int, c_int, TAudioNameCallback, c_void_p, c_int,
-    TIndexCallback, c_void_p, POINTER(FFMS_ErrorInfo)
-]
+try:
+    FFMS_CreateIndexerWithDemuxer = lib.FFMS_CreateIndexerWithDemuxer
+    FFMS_CreateIndexerWithDemuxer.restype = POINTER(FFMS_Indexer)
+    FFMS_CreateIndexerWithDemuxer.argtypes = [
+        STRING, c_int, POINTER(FFMS_ErrorInfo)
+    ]
+except AttributeError:
+    FFMS_CreateIndexerWithDemuxer = None
+try:
+    FFMS_DoIndexing = lib.FFMS_DoIndexing
+    FFMS_DoIndexing.restype = POINTER(FFMS_Index)
+    FFMS_DoIndexing.argtypes = [
+        POINTER(FFMS_Indexer), c_int, c_int, TAudioNameCallback, c_void_p,
+        c_int, TIndexCallback, c_void_p, POINTER(FFMS_ErrorInfo)
+    ]
+except AttributeError:
+    FFMS_DoIndexing = None
+# FFMS2 2.21+ replaced FFMS_DoIndexing() (and its audio-dump / index-mask
+# parameters) with FFMS_DoIndexing2() plus per-track index settings and a
+# separate progress-callback setter.
+try:
+    FFMS_DoIndexing2 = lib.FFMS_DoIndexing2
+    FFMS_DoIndexing2.restype = POINTER(FFMS_Index)
+    FFMS_DoIndexing2.argtypes = [
+        POINTER(FFMS_Indexer), c_int, POINTER(FFMS_ErrorInfo)
+    ]
+except AttributeError:
+    FFMS_DoIndexing2 = None
+try:
+    FFMS_TrackIndexSettings = lib.FFMS_TrackIndexSettings
+    FFMS_TrackIndexSettings.restype = None
+    FFMS_TrackIndexSettings.argtypes = [
+        POINTER(FFMS_Indexer), c_int, c_int, c_int
+    ]
+except AttributeError:
+    FFMS_TrackIndexSettings = None
+try:
+    FFMS_TrackTypeIndexSettings = lib.FFMS_TrackTypeIndexSettings
+    FFMS_TrackTypeIndexSettings.restype = None
+    FFMS_TrackTypeIndexSettings.argtypes = [
+        POINTER(FFMS_Indexer), c_int, c_int, c_int
+    ]
+except AttributeError:
+    FFMS_TrackTypeIndexSettings = None
+try:
+    FFMS_SetProgressCallback = lib.FFMS_SetProgressCallback
+    FFMS_SetProgressCallback.restype = None
+    FFMS_SetProgressCallback.argtypes = [
+        POINTER(FFMS_Indexer), TIndexCallback, c_void_p
+    ]
+except AttributeError:
+    FFMS_SetProgressCallback = None
 FFMS_CancelIndexing = lib.FFMS_CancelIndexing
 FFMS_CancelIndexing.restype = None
 FFMS_CancelIndexing.argtypes = [POINTER(FFMS_Indexer)]
@@ -366,12 +419,18 @@ FFMS_WriteIndex.argtypes = [
 FFMS_GetPixFmt = lib.FFMS_GetPixFmt
 FFMS_GetPixFmt.restype = c_int
 FFMS_GetPixFmt.argtypes = [STRING]
-FFMS_GetPresentSources = lib.FFMS_GetPresentSources
-FFMS_GetPresentSources.restype = c_int
-FFMS_GetPresentSources.argtypes = []
-FFMS_GetEnabledSources = lib.FFMS_GetEnabledSources
-FFMS_GetEnabledSources.restype = c_int
-FFMS_GetEnabledSources.argtypes = []
+try:
+    FFMS_GetPresentSources = lib.FFMS_GetPresentSources
+    FFMS_GetPresentSources.restype = c_int
+    FFMS_GetPresentSources.argtypes = []
+except AttributeError:
+    FFMS_GetPresentSources = None
+try:
+    FFMS_GetEnabledSources = lib.FFMS_GetEnabledSources
+    FFMS_GetEnabledSources.restype = c_int
+    FFMS_GetEnabledSources.argtypes = []
+except AttributeError:
+    FFMS_GetEnabledSources = None
 
 try:
     FFMS_GetErrorHandling = lib.FFMS_GetErrorHandling
